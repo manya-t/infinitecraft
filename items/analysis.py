@@ -24,7 +24,7 @@ def mostCommonGraph(upToTier=None, excludeNot=True):
                 continue
             if upToTier is not None and mostCommonOutput["item"].tier > upToTier:
                 graph.node(str(mostCommonOutput["output"]), str(mostCommonOutput["item"]), tooltip=str(mostCommonOutput["item"]))
-            edges.append((str(item.id), str(mostCommonOutput["output"]), f"{mostCommonOutput["freq"]} time(s)"))
+            edges.append((str(item.id), str(mostCommonOutput["output"]), f"{mostCommonOutput['freq']} time(s)"))
 
     for edge in edges:
         graph.edge(edge[0],edge[1],label=edge[2])

@@ -1,17 +1,16 @@
-import re
-
 from django.shortcuts import render
 from django.core.paginator import Paginator
 from django.db.models import F
 from django.db import IntegrityError
-import random
-from datetime import datetime, timedelta, timezone
-from .models import Item, InputDoesNotExist, Transformation, ItemPair
 from django.http import HttpResponse
-import json
 from django.views.decorators.csrf import csrf_exempt
-import pytz
 from django.core.cache import cache
+import random
+import re
+from datetime import datetime, timezone
+import json
+from .models import Item, InputDoesNotExist, Transformation, ItemPair
+import pytz
 
 def index(request):
     all_tr = Transformation.objects.all().order_by("-timeCreated")
