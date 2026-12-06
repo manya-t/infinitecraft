@@ -1,6 +1,8 @@
 from django.db import models
 from django.db.models import Max, Count, CharField
-from django.db.models.functions import Length
+from django.db.models.functions import Length, Lower
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from pyvis.network import Network
 import graphviz
 import tempfile
@@ -22,6 +24,12 @@ class Item(models.Model):
     isReal = models.BooleanField(default=True)
     simplestWayToMake = models.ForeignKey("items.Transformation", on_delete = models.SET_NULL, related_name = "is_simplest_to_make", null=True)
     canCombine = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower('name'), name='unique_lower_name')
+        ]
+
 
     def __str__(self) -> str:
         emoji_string = self.emoji + "\uFE0F" if self.emoji else ""
@@ -230,8 +238,13 @@ class Item(models.Model):
         for freq in freqs:
             outcome = Item.objects.get(id=freq["output"])
             outcome_freq, created = OutcomeFrequency.objects.get_or_create(item=self, outcome=outcome, defaults={"frequency":0})
-            outcome_freq.frequency = freq["freq"]
-            outcome_freq.save()
+            if outcome_freq.frequency != freq["freq"]:
+                outcome_freq.frequency = freq["freq"]
+                outcome_freq.save()
+        outcome_freqs = OutcomeFrequency.objects.filter(item=self)
+        for outcome_freq in outcome_freqs:
+            if outcome_freq.outcome not in [Item.objects.get(id=freq["output"]) for freq in freqs]:
+                outcome_freq.delete()
 
 
 class InputDoesNotExist(Item.DoesNotExist):
@@ -350,12 +363,12 @@ class ItemPair(models.Model):
         item_list = []
         for name in [first_input, second_input]:
             try:
-                item_list.append(Item.objects.get(name=name))
+                item_list.append(Item.objects.get(name__iexact=name))
             except Item.DoesNotExist:
                 raise InputDoesNotExist(name=name)
         pair = ItemPair.getOrMakePairFromList(item_list)
         return pair
-        return pair
+        
     @staticmethod
     def getOrMakePairFromList(item_list):
         item_list = ItemPair.orderItems(item_list)
@@ -421,4 +434,9 @@ class OutcomeFrequency(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.item} makes {self.outcome}: {self.frequency} time(s)"       
+        return f"{self.item} makes {self.outcome}: {self.frequency} time(s)"
+
+@receiver(post_delete, sender=Transformation)
+def update_frequencies_on_delete(sender, instance, **kwargs):
+    instance.input_pair.first_input.check_frequencies()
+    instance.input_pair.second_input.check_frequencies()

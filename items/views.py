@@ -3,7 +3,7 @@ from django.core.paginator import Paginator
 from django.db.models import F
 from django.db import IntegrityError
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from .models import Item, InputDoesNotExist, Transformation, ItemPair
 from django.http import HttpResponse
 import json
@@ -18,16 +18,18 @@ def index(request):
     
     if request.method == "POST":
         isReal = ("isNonsense" not in request.POST)
-        result = newTransformation(first_input=request.POST["first_input"], 
-                          second_input=request.POST["second_input"], 
-                          output=request.POST['output'], 
-                          isReal=isReal)
         
-        if not result["success"]:
+        try:
+            result = newTransformation(first_input=request.POST["first_input"], 
+                            second_input=request.POST["second_input"], 
+                            output=request.POST['output'], 
+                            isReal=isReal)
+        
+        except Exception as e:
             return render(request, "index.html", {
-                "success": result["success"],
-                "error":result["error"],
-                "tr": result["tr"],
+                "success": False,
+                "error": str(e),
+                "tr": all_tr[0],
                 "page":page
                 })
         else:
@@ -96,7 +98,7 @@ def items(request):
     items = Item.objects.all().order_by(order, order2)
     if filter_name is not None and filter_name != "":
         if filter_exact:
-            items = items.filter(name=filter_name)
+            items = items.filter(name__iexact=filter_name)
         else:
             items = items.filter(name__icontains=filter_name)
     if filter_emoji is not None and filter_emoji != "":
@@ -262,7 +264,7 @@ def newTransformation(first_input, second_input, output, isReal=True):
                     "tr": existing_tr}
     except Transformation.DoesNotExist:
         try:
-            output = Item.objects.get(name=output)
+            output = Item.objects.get(name__iexact=output)
             new_item = False
         except Item.DoesNotExist:
             tier = max(input_pair.first_input.tier, input_pair.second_input.tier) + 1
@@ -364,7 +366,7 @@ def addEmoji(request):
         print(error)
         return HttpResponse(status=500)
     try:    
-        item = Item.objects.get(name=data.get("name"))
+        item = Item.objects.get(name__iexact=data.get("name"))
         item.emoji = data.get("emoji")
         item.save()
         return HttpResponse(status=201)
