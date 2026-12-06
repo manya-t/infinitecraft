@@ -77,3 +77,6 @@ db.sqlite3-journal
 # Built Visual Studio Code Extensions
 *.vsix
 db.sqlite3
+
+# Virtual environment
+.venv/

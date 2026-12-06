@@ -30,7 +30,16 @@ document.querySelectorAll(".instance").forEach((itemDiv) => {
     updateEmoji(textSpan.innerText.trim(),emojiSpan.innerText.trim().replace(String.fromCharCode(65039),""))
 })
 
+document.querySelectorAll(".instance").forEach((itemDiv) => {
+    var emojiSpan = itemDiv.querySelector(".instance-emoji")
+    var nameSpan = itemDiv.querySelector(".instance-text")
+    updateEmoji(nameSpan.innerText.trim(), emojiSpan.innerText.trim())
+})
+
 navigator.clipboard.writeText(document.querySelector(".instance-text").innerText)
+
+copy(document.querySelector(".instance-text").innerText)
+
 
 document.querySelectorAll(".item").forEach((itemDiv) => {
     var emojiSpan = itemDiv.querySelector(".item-emoji")

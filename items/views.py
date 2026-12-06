@@ -82,7 +82,9 @@ def items(request):
     filter_exact = ("exact" in request.GET)
     filter_tier = request.GET.get("tier")
     filter_showNonsense = ("showNonsense" in request.GET)
-    filter_emoji = request.GET.get("emoji").strip()
+    filter_emoji = request.GET.get("emoji")
+    if filter_emoji:
+        filter_emoji = filter_emoji.strip()
     filter_emoji_yesno = request.GET.get("emoji_yesno")
     order = request.GET.get("order")
     if order is None:
@@ -96,9 +98,9 @@ def items(request):
         if filter_exact:
             items = items.filter(name=filter_name)
         else:
-            items = items.filter(name__contains=filter_name)
+            items = items.filter(name__icontains=filter_name)
     if filter_emoji is not None and filter_emoji != "":
-        items = items.filter(emoji=filter_emoji)
+        items = items.filter(emoji__contains=filter_emoji)
     if filter_tier is not None and filter_tier != "":
         items = items.filter(tier = filter_tier)
     if not filter_showNonsense:

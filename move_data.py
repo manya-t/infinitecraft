@@ -1,13 +1,20 @@
+import os
 import sqlite3
-import psycopg2
-import json
+
+import psycopg
+from dotenv import load_dotenv
+
+load_dotenv()
+
+railway_url = os.environ.get('RAILWAY_DATABASE_URL')
+if not railway_url:
+    raise SystemExit('RAILWAY_DATABASE_URL is not set (add it to .env)')
 
 sqlite_conn = sqlite3.connect('db.sqlite3')
 sqlite_conn.row_factory = sqlite3.Row
 sqlite_cursor = sqlite_conn.cursor()
 
-# Your Railway Postgres connection string
-pg_conn = psycopg2.connect('postgresql://postgres:AXoDAVYYrFicDvoSfwRTDBaquCpCCTKC@yamanote.proxy.rlwy.net:32972/railway')
+pg_conn = psycopg.connect(railway_url)
 pg_cursor = pg_conn.cursor()
 pg_cursor.execute('SET session_replication_role = replica;')
 
