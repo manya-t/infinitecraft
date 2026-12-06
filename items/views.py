@@ -1,3 +1,5 @@
+import re
+
 from django.shortcuts import render
 from django.core.paginator import Paginator
 from django.db.models import F
@@ -19,61 +21,60 @@ def index(request):
     if request.method == "POST":
         isReal = ("isNonsense" not in request.POST)
         
-        try:
-            result = newTransformation(first_input=request.POST["first_input"], 
+        result = newTransformation(first_input=request.POST["first_input"], 
                             second_input=request.POST["second_input"], 
                             output=request.POST['output'], 
                             isReal=isReal)
+        success = result["success"]
         
-        except Exception as e:
-            return render(request, "index.html", {
-                "success": False,
-                "error": str(e),
-                "tr": all_tr[0],
-                "page":page
-                })
+        if not success:
+            tr = all_tr[0]
+            error = result["error"]
+            
         else:
             tr = result["tr"]
+            error=None
             
-            first_most_common = tr.input_pair.first_input.mostCommonOutput()
-            second_most_common = tr.input_pair.second_input.mostCommonOutput()
+        first_most_common = tr.input_pair.first_input.mostCommonOutput()
+        second_most_common = tr.input_pair.second_input.mostCommonOutput()
 
-            following = tr.input_pair.following()
-            if following is None:
-                following = tr.input_pair.second_input
+        following = tr.input_pair.following()
+        if following is None:
+            following = tr.input_pair.second_input
 
-            chainGraphHtml = following.chainGraph()
-            gaps = following.gaps()
-            gaps_continuing = []
-            other_gaps = []
-            for gap in gaps:
-                if gap.following() == following or (gap.following() is None and gap.second_input == following):
-                    gaps_continuing.append(gap)
-                else:
-                    other_gaps.append(gap)        
+        chainGraphHtml = following.chainGraph()
+        gaps = following.gaps()
+        gaps_continuing = []
+        other_gaps = []
+        for gap in gaps:
+            if gap.following() == following or (gap.following() is None and gap.second_input == following):
+                gaps_continuing.append(gap)
+            else:
+                other_gaps.append(gap)        
 
-            output_no_pair = tr.output.no_pair()
-            output_gaps = tr.output.gaps()
-            if output_gaps.count()>20:
-                output_gaps = output_gaps[0:10]
+        output_no_pair = tr.output.no_pair()
+        output_gaps = tr.output.gaps()
+        if output_gaps.count()>20:
+            output_gaps = output_gaps[0:10]
         
-            return render(request, "index.html", {
-                "page" : page,
-                "tr": tr,
-                "success": result["success"],
-                "new_item": result["new_item"],
-                "changes" : result["changes"],
-                "gaps_continuing": gaps_continuing,
-                "other_gaps": other_gaps,
-                "output_gaps": output_gaps,
-                "first_most_common": first_most_common,
-                "second_most_common": second_most_common,
-                "following": following,
-                "chainGraphHtml": chainGraphHtml,
-                "output_no_pair": output_no_pair,
-                "gapPairs": result["gapPairs"],
-                "input_freqs": result["input_freqs"]
-                })
+        return render(request, "index.html", {
+            "page" : page,
+            "tr": tr,
+            "success": success,
+            "error": error,
+            "new_item": result.get("new_item"),
+            "changes" : result.get("changes"),
+            "gaps_continuing": gaps_continuing,
+            "other_gaps": other_gaps,
+            "output_gaps": output_gaps,
+            "first_most_common": first_most_common,
+            "second_most_common": second_most_common,
+            "following": following,
+            "chainGraphHtml": chainGraphHtml,
+            "output_no_pair": output_no_pair,
+            "gapPairs": result.get("gapPairs"),
+            "input_freqs": result.get("input_freqs")
+            })
     else:
         return render(request, "index.html", {
             "page" : page})
@@ -102,7 +103,9 @@ def items(request):
         else:
             items = items.filter(name__icontains=filter_name)
     if filter_emoji is not None and filter_emoji != "":
-        items = items.filter(emoji__contains=filter_emoji)
+        strip_emoji = filter_emoji.strip()
+        strip_emoji = re.sub(r'[\uFE00-\uFE0F\U000E0100-\U000E01EF]', '', strip_emoji)
+        items = items.filter(emoji__icontains=strip_emoji)
     if filter_tier is not None and filter_tier != "":
         items = items.filter(tier = filter_tier)
     if not filter_showNonsense:

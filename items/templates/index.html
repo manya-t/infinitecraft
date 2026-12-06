@@ -24,7 +24,7 @@
             <div class="alert alert-danger" role="alert">
                 {{error}}
             </div>
-        {% else %}
+        {% endif %}
             <div class="alert alert-success" role="alert">
                 {% if new_item %}
                     New Item: {{tr.output}}<br>
@@ -78,7 +78,7 @@
                     {{chainGraphHtml|safe}}
                 </div>
             </div>        
-        {% endif %}
+        
     {% endif %}
 
     <table class="table table-striped table-hover table-sm">
