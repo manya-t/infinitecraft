@@ -121,58 +121,61 @@ def gaps(request):
         .order_by("tier_sum", "from_AB_C__timeCreated")
     )
     length = pairs.count()
-    last_gap = pairs[length-1]
-    first_gap = pairs[0]
-    median_gap = pairs[int(length/2)]
-    random_gap = pairs[random.choice(range(length))]
-    gap_with_biggest_tier = pairs.order_by("second_input__tier", "from_AB_C__timeCreated")[length-1]
-    gap_with_smallest_tier = pairs.order_by("first_input__tier", "second_input__tier", "from_AB_C__timeCreated")[0]
-    gaps = [
-        {"pair": first_gap, "name": "First Gap"},
-        {"pair": gap_with_smallest_tier, "name": "Gap with smallest tier"},
-        {"pair": last_gap, "name": "Last Gap"},
-        {"pair": gap_with_biggest_tier, "name": "Gap with biggest tier"},
-        {"pair": median_gap, "name": "Median Gap"},
-        {"pair": random_gap, "name": "Random Gap"}
-    ]
-    
-    times = []
-    now = datetime.now(timezone.utc)
-    for gap in gaps:
-        try:
-            gapTime = gap["pair"].from_AB_C.timeCreated
-        except:
-            gapTime = datetime(1,1,1,tzinfo=pytz.UTC)
-        times.append(gapTime)
+    if length == 0:
+        gaps = []
+    else:
+        last_gap = pairs[length-1]
+        first_gap = pairs[0]
+        median_gap = pairs[int(length/2)]
+        random_gap = pairs[random.choice(range(length))]
+        gap_with_biggest_tier = pairs.order_by("second_input__tier", "from_AB_C__timeCreated")[length-1]
+        gap_with_smallest_tier = pairs.order_by("first_input__tier", "second_input__tier", "from_AB_C__timeCreated")[0]
+        gaps = [
+            {"pair": first_gap, "name": "First Gap"},
+            {"pair": gap_with_smallest_tier, "name": "Gap with smallest tier"},
+            {"pair": last_gap, "name": "Last Gap"},
+            {"pair": gap_with_biggest_tier, "name": "Gap with biggest tier"},
+            {"pair": median_gap, "name": "Median Gap"},
+            {"pair": random_gap, "name": "Random Gap"},
+        ]
+        
+        times = []
+        now = datetime.now(timezone.utc)
+        for gap in gaps:
+            try:
+                gapTime = gap["pair"].from_AB_C.timeCreated
+            except:
+                gapTime = datetime(1,1,1,tzinfo=pytz.UTC)
+            times.append(gapTime)
 
-        delta = now - gapTime
-        if delta.days == 0:
-            if delta.seconds < 60:
-                gap['timeInterval'] = f'{delta.seconds} seconds'
-            else:
-                minutes = round(delta.seconds/60)
-                if minutes < 60:
-                    gap['timeInterval'] = f'{minutes} minutes'
+            delta = now - gapTime
+            if delta.days == 0:
+                if delta.seconds < 60:
+                    gap['timeInterval'] = f'{delta.seconds} seconds'
                 else:
-                    hours = round(minutes/60)
-                    gap['timeInterval'] = f'{hours} hours'
-        elif delta.days < 7:
-            gap['timeInterval'] = f'{delta.days} days'
-        elif delta.days < 30:
-            weeks = round(delta.days/7)
-            gap['timeInterval'] = f'{weeks} weeks'
-        else:
-            months = round(delta.days/30)
-            gap['timeInterval'] = f'{months} months'
+                    minutes = round(delta.seconds/60)
+                    if minutes < 60:
+                        gap['timeInterval'] = f'{minutes} minutes'
+                    else:
+                        hours = round(minutes/60)
+                        gap['timeInterval'] = f'{hours} hours'
+            elif delta.days < 7:
+                gap['timeInterval'] = f'{delta.days} days'
+            elif delta.days < 30:
+                weeks = round(delta.days/7)
+                gap['timeInterval'] = f'{weeks} weeks'
+            else:
+                months = round(delta.days/30)
+                gap['timeInterval'] = f'{months} months'
 
-        gap['following'] = gap['pair'].following()
+            gap['following'] = gap['pair'].following()
 
-    for i in range(len(times)):
-        gap = gaps[i]
-        if times[i] == min(times):
-            gap['flag'] = 'earliest'
-        if times[i] == max(times):
-            gap['flag'] = 'latest'
+        for i in range(len(times)):
+            gap = gaps[i]
+            if times[i] == min(times):
+                gap['flag'] = 'earliest'
+            if times[i] == max(times):
+                gap['flag'] = 'latest'
 
     return render(request, "gaps.html", {
         "gaps": gaps,

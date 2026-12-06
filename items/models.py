@@ -24,7 +24,7 @@ class Item(models.Model):
     canCombine = models.BooleanField(default=True)
 
     def __str__(self) -> str:
-        emoji_string = self.emoji if self.emoji else ""
+        emoji_string = self.emoji + "\uFE0F" if self.emoji else ""
         return f"{emoji_string}{self.name} ({self.tier})"
     
     def makes(self):
